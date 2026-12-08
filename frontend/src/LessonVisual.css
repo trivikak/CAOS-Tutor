@@ -1,0 +1,110 @@
+.lesson-visual {
+  margin: 24px 0;
+  padding: clamp(12px, 2vw, 22px);
+  border: 1px solid #b9d5cb;
+  border-radius: 5px;
+  background: #f0f7f3;
+}
+
+.paper .lesson-visual h3 {
+  margin: 0 0 10px;
+}
+
+.lesson-visual p {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+}
+
+.lesson-visual p:last-child {
+  margin-bottom: 0;
+}
+
+.visual-controls,
+.visual-bits,
+.visual-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.visual-controls button,
+.visual-bits button {
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
+.visual-bits button {
+  min-width: 48px;
+  font-family: 'DM Mono', monospace;
+  font-size: 1rem;
+}
+
+.visual-bits small {
+  display: block;
+  font-size: 0.7rem;
+}
+
+.lesson-visual button[aria-pressed='true'],
+.visual-tiles [data-active='true'] {
+  border-color: var(--teal);
+  background: #cceee1;
+}
+
+.visual-tiles > div {
+  flex: 1 1 84px;
+  min-width: 0;
+  padding: 8px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  background: #fffefb;
+  border: 1px solid #c4d6ce;
+  border-radius: 4px;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.visual-tiles dt {
+  color: #3b4c44;
+  font-size: 0.75rem;
+}
+
+.visual-tiles dd {
+  margin: 2px 0 0;
+  font:
+    500 0.9rem/1.4 'DM Mono',
+    monospace;
+}
+
+.lesson-visual input[type='range']:not([type='checkbox']):not([type='radio']) {
+  display: block;
+  padding: 0;
+  accent-color: var(--teal);
+}
+
+.visual-time {
+  display: flex;
+  height: 22px;
+  margin: 12px 0;
+  overflow: hidden;
+  border: 1px solid #b9d5cb;
+  border-radius: 4px;
+  background: #fffefb;
+}
+
+.visual-time span {
+  background: #245460;
+  transition: width 0.25s;
+}
+
+.visual-time span + span {
+  background: repeating-linear-gradient(135deg, #0f766e 0 5px, #5eead4 5px 10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-visual *,
+  .lesson-visual button {
+    transition: none;
+  }
+}
