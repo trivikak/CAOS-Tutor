@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import Home from './Home';
 import { courseGroups, courseModules, lessons, projects, type Lesson } from './course';
@@ -19,6 +19,7 @@ function Practice({ lesson, progress, update }: Shared & { lesson: Lesson }) {
   const [choice, setChoice] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [hint, setHint] = useState(false);
+  const questionHeading = useRef<HTMLHeadingElement>(null);
   const question = followUp ? followUpQuestions[lesson.id] : lesson;
   const correct = choice === question.correct;
 
@@ -40,6 +41,7 @@ function Practice({ lesson, progress, update }: Shared & { lesson: Lesson }) {
     setChoice(null);
     setChecked(false);
     setHint(followUp);
+    questionHeading.current?.focus();
   }
 
   return (
@@ -48,26 +50,46 @@ function Practice({ lesson, progress, update }: Shared & { lesson: Lesson }) {
         <span className="eyebrow">{followUp ? 'FOLLOW-UP QUESTION' : 'KNOWLEDGE CHECK'}</span>
         {progress.solved.includes(lesson.id) && <span className="status">✓ Solved</span>}
       </div>
-      <h2 id="practice-question">{question.question}</h2>
+      <h2 id="practice-question" ref={questionHeading} tabIndex={-1}>{question.question}</h2>
       <fieldset disabled={checked} aria-labelledby="practice-question">
         <legend className="sr-only">Choose an answer</legend>
         {question.options.map((option, index) => (
           <label className={'answer ' + (choice === index ? 'selected' : '')} key={option}>
             <input type="radio" name={lesson.id} value={index} checked={choice === index} onChange={() => setChoice(index)} />
-            <span>{option}</span>
+            <span>
+              {option}
+              {checked && index === choice && (
+                <strong> · {correct ? 'Correct' : 'Your answer'}</strong>
+              )}
+              {checked && !correct && !followUp && index === question.correct && (
+                <strong> · Correct answer</strong>
+              )}
+            </span>
           </label>
         ))}
       </fieldset>
-      <div className="actions">
-        <button className="primary" disabled={choice === null || checked} onClick={check}>Check answer →</button>
-        {!checked && <button onClick={() => setHint(!hint)}>{hint ? 'Hide hint' : 'Give me a hint'}</button>}
-        {checked && !correct && <button onClick={retry}>{followUp ? 'Retry with a hint' : 'Try a new question →'}</button>}
-      </div>
+      {!checked && (
+        <div className="actions">
+          <button className="primary" disabled={choice === null} onClick={check}>
+            Check answer →
+          </button>
+          <button aria-expanded={hint} onClick={() => setHint(!hint)}>
+            {hint ? 'Hide hint' : 'Give me a hint'}
+          </button>
+        </div>
+      )}
       {hint && !checked && <p className="hint">↳ {question.hint}</p>}
       {checked && (
         <div className={'feedback ' + (correct ? 'correct' : '')} role="status">
           <strong>{correct ? 'That’s right.' : 'Not quite.'}</strong>
           <p>{correct || !followUp ? question.explanation : question.hint}</p>
+        </div>
+      )}
+      {checked && !correct && (
+        <div className="actions">
+          <button className="primary" onClick={retry}>
+            {followUp ? 'Retry with a hint' : 'Try a new question →'}
+          </button>
         </div>
       )}
     </section>
@@ -221,13 +243,13 @@ function Learning({ progress, update, practice = false }: Shared & { practice?: 
             <div className="lesson-pager">
               <button
                 disabled={index === 0}
-                onClick={() => setParams({ topic: lessons[index - 1].id })}
+                onClick={() => setParams({ topic: lessons[index - 1].id, ...(practice ? {} : { tab }) })}
               >
                 ← Previous lesson
               </button>
               <button
                 disabled={index === lessons.length - 1}
-                onClick={() => setParams({ topic: lessons[index + 1].id })}
+                onClick={() => setParams({ topic: lessons[index + 1].id, ...(practice ? {} : { tab }) })}
               >
                 Next lesson →
               </button>
