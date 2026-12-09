@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import Home from './Home';
 import { courseGroups, courseModules, lessons, projects, type Lesson } from './course';
+import { followUpQuestions } from './practiceQuestions';
 import { readProgress, storageKey, type Progress } from './storage';
 
 function download(name: string, text: string, type = 'text/plain') {
@@ -14,59 +15,59 @@ function download(name: string, text: string, type = 'text/plain') {
 }
 type Shared = { progress: Progress; update: (fn: (p: Progress) => Progress) => void };
 function Practice({ lesson, progress, update }: Shared & { lesson: Lesson }) {
+  const [followUp, setFollowUp] = useState(progress.pendingPractice.includes(lesson.id));
   const [choice, setChoice] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [hint, setHint] = useState(false);
+  const question = followUp ? followUpQuestions[lesson.id] : lesson;
+  const correct = choice === question.correct;
+
   function check() {
     setChecked(true);
-    if (choice === lesson.correct)
-      update((p) => ({ ...p, solved: [...new Set([...p.solved, lesson.id])] }));
+    if (correct) {
+      update(p => ({
+        ...p,
+        solved: [...new Set([...p.solved, lesson.id])],
+        pendingPractice: p.pendingPractice.filter(id => id !== lesson.id),
+      }));
+    } else if (!followUp) {
+      update(p => ({ ...p, pendingPractice: [...new Set([...p.pendingPractice, lesson.id])] }));
+    }
   }
+
+  function retry() {
+    setFollowUp(true);
+    setChoice(null);
+    setChecked(false);
+    setHint(followUp);
+  }
+
   return (
     <section className="practice-box">
       <div className="section-head">
-        <span className="eyebrow">KNOWLEDGE CHECK</span>
+        <span className="eyebrow">{followUp ? 'FOLLOW-UP QUESTION' : 'KNOWLEDGE CHECK'}</span>
         {progress.solved.includes(lesson.id) && <span className="status">✓ Solved</span>}
       </div>
-      <h2>{lesson.question}</h2>
-      <fieldset disabled={checked}>
+      <h2 id="practice-question">{question.question}</h2>
+      <fieldset disabled={checked} aria-labelledby="practice-question">
         <legend className="sr-only">Choose an answer</legend>
-        {lesson.options.map((o, i) => (
-          <label className={'answer ' + (choice === i ? 'selected' : '')} key={o}>
-            <input
-              type="radio"
-              name={lesson.id}
-              value={i}
-              checked={choice === i}
-              onChange={() => setChoice(i)}
-            />
-            <span>{o}</span>
+        {question.options.map((option, index) => (
+          <label className={'answer ' + (choice === index ? 'selected' : '')} key={option}>
+            <input type="radio" name={lesson.id} value={index} checked={choice === index} onChange={() => setChoice(index)} />
+            <span>{option}</span>
           </label>
         ))}
       </fieldset>
       <div className="actions">
-        <button className="primary" disabled={choice === null || checked} onClick={check}>
-          Check answer →
-        </button>
-        <button onClick={() => setHint(!hint)}>{hint ? 'Hide hint' : 'Give me a hint'}</button>
-        {checked && (
-          <button
-            onClick={() => {
-              setChecked(false);
-              setChoice(null);
-            }}
-          >
-            Try again
-          </button>
-        )}
+        <button className="primary" disabled={choice === null || checked} onClick={check}>Check answer →</button>
+        {!checked && <button onClick={() => setHint(!hint)}>{hint ? 'Hide hint' : 'Give me a hint'}</button>}
+        {checked && !correct && <button onClick={retry}>{followUp ? 'Retry with a hint' : 'Try a new question →'}</button>}
       </div>
-      {hint && <p className="hint">↳ {lesson.hint}</p>}
+      {hint && !checked && <p className="hint">↳ {question.hint}</p>}
       {checked && (
-        <div className={'feedback ' + (choice === lesson.correct ? 'correct' : '')} role="status">
-          <strong>
-            {choice === lesson.correct ? 'That’s right.' : 'Not quite — let’s work through it.'}
-          </strong>
-          <p>{lesson.explanation}</p>
+        <div className={'feedback ' + (correct ? 'correct' : '')} role="status">
+          <strong>{correct ? 'That’s right.' : 'Not quite.'}</strong>
+          <p>{correct || !followUp ? question.explanation : question.hint}</p>
         </div>
       )}
     </section>

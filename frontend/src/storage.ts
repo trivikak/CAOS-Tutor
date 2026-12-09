@@ -2,12 +2,13 @@ import { lessons, projects } from './course';
 export type Progress = {
   read: string[];
   solved: string[];
+  pendingPractice: string[];
   tasks: string[];
   notes: Record<string, string>;
 };
 export const storageKey = 'rpi-caos-progress-v1';
 export function readProgress(): Progress {
-  const empty: Progress = { read: [], solved: [], tasks: [], notes: {} };
+  const empty: Progress = { read: [], solved: [], pendingPractice: [], tasks: [], notes: {} };
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(storageKey) || 'null');
     if (!raw || typeof raw !== 'object') return empty;
@@ -21,6 +22,7 @@ export function readProgress(): Progress {
     return {
       read: strings(p.read, ids),
       solved: strings(p.solved, ids),
+      pendingPractice: strings(p.pendingPractice, ids),
       tasks: strings(p.tasks, taskIds),
       notes:
         p.notes && typeof p.notes === 'object'
